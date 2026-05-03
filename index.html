@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WebTube Padil · YouTube Real | No Ads</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0A0A0A;
+            color: #F1F1F1;
+            overflow-x: hidden;
+        }
+        .app { display: flex; min-height: 100vh; }
+
+        .sidebar {
+            width: 260px;
+            background-color: #0F0F0F;
+            border-right: 1px solid #2A2A2A;
+            transition: width 0.25s ease;
+            flex-shrink: 0;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            z-index: 20;
+        }
+        .sidebar.collapsed { width: 72px; }
+        .sidebar-nav { padding: 16px 8px; display: flex; flex-direction: column; gap: 6px; }
+        .sidebar-item {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 10px 12px;
+            border-radius: 10px;
+            color: #E0E0E0;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.2s;
+        }
+        .sidebar-item i { font-size: 1.35rem; width: 24px; color: #B0B0B0; }
+        .sidebar-item span { font-size: 0.95rem; font-weight: 500; }
+        .sidebar-item:hover { background-color: #272727; }
+        .sidebar-item.active { background-color: rgba(230,30,30,0.12); color: #FF3B3B; }
+        .sidebar-item.active i { color: #FF2A2A; }
+        .sidebar.collapsed .sidebar-item { justify-content: center; padding: 12px 0; gap: 0; }
+        .sidebar.collapsed .sidebar-item span { display: none; }
+        .sidebar-divider { height: 1px; background-color: #2C2C2C; margin: 12px 12px; }
+
+        .main { flex: 1; display: flex; flex-direction: column; }
+
+        .top-bar {
+            position: sticky;
+            top: 0;
+            background-color: rgba(10,10,10,0.96);
+            backdrop-filter: blur(2px);
+            border-bottom: 1px solid #2A2A2A;
+            padding: 12px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            flex-wrap: wrap;
+            z-index: 15;
+        }
+        .top-left { display: flex; align-items: center; gap: 16px; }
+        .menu-btn {
+            background: transparent;
+            border: none;
+            color: #F1F1F1;
+            font-size: 1.6rem;
+            cursor: pointer;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+        }
+        .menu-btn:hover { background-color: #2A2A2A; }
+        .logo {
+            font-weight: 800;
+            font-size: 1.5rem;
+            background: linear-gradient(135deg, #FFFFFF 30%, #FF4D4D 80%);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            cursor: pointer;
+        }
+        .search-container { flex: 1; max-width: 620px; }
+        .search-wrapper {
+            display: flex;
+            background-color: #121212;
+            border: 1px solid #3A3A3A;
+            border-radius: 40px;
+            overflow: hidden;
+        }
+        .search-wrapper:focus-within { border-color: #FF4D4D; }
+        .search-wrapper input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            padding: 12px 18px;
+            color: #F1F1F1;
+            outline: none;
+            font-family: 'Inter', sans-serif;
+        }
+        .search-wrapper button {
+            background: transparent;
+            border: none;
+            padding: 0 18px;
+            color: #CCC;
+            cursor: pointer;
+        }
+        .search-wrapper button:hover { color: #FF4D4D; }
+        .top-icons { display: flex; gap: 12px; }
+        .icon-btn {
+            background: #1E1E1E;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+        .icon-btn:hover { background-color: #FF4D4D; }
+
+        .video-grid-container { padding: 28px 24px; }
+        .video-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 28px 20px;
+        }
+        .video-card {
+            cursor: pointer;
+            border-radius: 14px;
+            overflow: hidden;
+            transition: transform 0.2s;
+        }
+        .video-card:hover { transform: translateY(-4px); }
+        .thumbnail-wrapper {
+            position: relative;
+            border-radius: 14px;
+            overflow: hidden;
+            background: #1A1A1A;
+        }
+        .thumbnail-wrapper img { width: 100%; aspect-ratio: 16/9; object-fit: cover; display: block; }
+        .duration-badge {
+            position: absolute;
+            bottom: 8px;
+            right: 8px;
+            background: rgba(0,0,0,0.8);
+            color: white;
+            font-size: 0.75rem;
+            padding: 3px 6px;
+            border-radius: 6px;
+        }
+        .video-info { padding: 10px 6px 4px 6px; }
+        .video-title {
+            font-weight: 600;
+            font-size: 0.95rem;
+            margin-bottom: 6px;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        .channel-name {
+            font-size: 0.75rem;
+            color: #AAAAAA;
+            margin-bottom: 4px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .channel-name:hover { color: #FF4D4D; }
+        .video-stats { font-size: 0.7rem; color: #8E8E8E; display: flex; gap: 16px; }
+        .loading-state, .error-state, .no-results {
+            text-align: center;
+            padding: 80px 20px;
+            color: #AAAAAA;
+        }
+        .loading-state i, .error-state i, .no-results i { font-size: 3rem; margin-bottom: 20px; display: block; }
+
+        .modal-player {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.97);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-player.active { display: flex; }
+        .modal-content {
+            position: relative;
+            width: 90%;
+            max-width: 1100px;
+            max-height: 90vh;
+            background: #0F0F0F;
+            border-radius: 20px;
+            overflow-y: auto;
+        }
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 20px;
+            background: #1A1A1A;
+            border-bottom: 1px solid #2A2A2A;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        .modal-header h3 { font-size: 0.95rem; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; margin-right: 16px; }
+        .close-modal {
+            background: transparent;
+            border: none;
+            color: #FF4D4D;
+            font-size: 1.8rem;
+            cursor: pointer;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+        }
+        .close-modal:hover { background: #2A2A2A; }
+        .video-wrapper {
+            position: relative;
+            padding-bottom: 56.25%;
+            height: 0;
+            background: #000;
+        }
+        .video-wrapper iframe {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+        .video-detail { padding: 20px 24px; }
+        .video-title-large { font-size: 1.3rem; font-weight: 700; margin-bottom: 12px; }
+        .channel-info-large {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid #2A2A2A;
+            margin-bottom: 20px;
+        }
+        .channel-left { display: flex; align-items: center; gap: 12px; cursor: pointer; }
+        .channel-avatar-small {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            object-fit: cover;
+        }
+        .channel-left h4 { font-size: 1rem; }
+        .channel-left p { font-size: 0.7rem; color: #AAAAAA; }
+        .subscribe-btn {
+            background: #FF4D4D;
+            border: none;
+            color: white;
+            padding: 8px 20px;
+            border-radius: 30px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        .subscribe-btn.subscribed { background: #2A2A2A; }
+        .like-dislike { display: flex; gap: 20px; margin: 16px 0; }
+        .like-btn, .dislike-btn {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #1E1E1E;
+            padding: 8px 16px;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .like-btn.active { background: #FF4D4D; color: white; }
+        .dislike-btn.active { background: #555; color: white; }
+        .like-btn:hover, .dislike-btn:hover { background: #333; }
+        .video-description {
+            background: #1A1A1A;
+            padding: 16px;
+            border-radius: 12px;
+            margin: 16px 0;
+            font-size: 0.85rem;
+            line-height: 1.5;
+        }
+        .comments-section h4 { margin-bottom: 16px; }
+        .comment {
+            background: #1A1A1A;
+            padding: 12px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+        }
+        .comment strong { color: #FF4D4D; }
+        .comment p { font-size: 0.8rem; margin-top: 5px; }
+        .add-comment {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .add-comment input {
+            flex: 1;
+            background: #1E1E1E;
+            border: 1px solid #3A3A3A;
+            padding: 12px;
+            border-radius: 30px;
+            color: white;
+            outline: none;
+        }
+        .add-comment button {
+            background: #FF4D4D;
+            border: none;
+            padding: 0 20px;
+            border-radius: 30px;
+            cursor: pointer;
+        }
+        .channel-header {
+            background: linear-gradient(135deg, #1A1A1A 0%, #0F0F0F 100%);
+            padding: 30px 24px;
+            border-bottom: 1px solid #2A2A2A;
+        }
+        .channel-banner { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
+        .channel-avatar-large {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 3px solid #FF4D4D;
+        }
+        .back-btn {
+            background: #2A2A2A;
+            border: none;
+            color: white;
+            padding: 8px 20px;
+            border-radius: 30px;
+            cursor: pointer;
+            margin-top: 16px;
+        }
+        .back-btn:hover { background: #FF4D4D; }
+        .no-ads-badge {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #FF4D4D;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 30px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            z-index: 50;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        @media (max-width: 720px) {
+            .sidebar { position: fixed; left: -260px; transition: left 0.2s; z-index: 30; }
+            .sidebar.mobile-open { left: 0; }
+            .overlay { display: none; position: fixed; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,0.6); z-index: 25; }
+            .overlay.active { display: block; }
+            .modal-content { width: 95%; }
+            .no-ads-badge { bottom: 10px; right: 10px; font-size: 0.6rem; padding: 6px 12px; }
+        }
+        @media (min-width: 721px) { .overlay { display: none !important; } }
+    </style>
+</head>
+<body>
+<div class="app">
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-nav">
+            <div class="sidebar-item active" data-page="beranda"><i class="fas fa-home"></i><span>Beranda</span></div>
+            <div class="sidebar-item" data-page="tren"><i class="fas fa-fire"></i><span>Tren</span></div>
+            <div class="sidebar-item" data-page="jelajahi"><i class="fas fa-compass"></i><span>Jelajahi</span></div>
+            <div class="sidebar-item" data-page="musik"><i class="fas fa-music"></i><span>Musik</span></div>
+            <div class="sidebar-divider"></div>
+            <div class="sidebar-item" data-page="riwayat"><i class="fas fa-history"></i><span>Riwayat</span></div>
+            <div class="sidebar-item" data-page="disukai"><i class="fas fa-thumbs-up"></i><span>Disukai</span></div>
+        </div>
+    </aside>
+    <div class="overlay" id="overlay"></div>
+
+    <div class="main">
+        <div class="top-bar">
+            <div class="top-left">
+                <button class="menu-btn" id="toggleSidebarBtn"><i class="fas fa-bars"></i></button>
+                <div class="logo">WebTube<span style="color:#FF4D4D;">Padil</span></div>
+            </div>
+            <div class="search-container">
+                <div class="search-wrapper">
+                    <input type="text" id="searchInput" placeholder="Cari video, channel..." autocomplete="off">
+                    <button id="searchBtn"><i class="fas fa-search"></i></button>
+                </div>
+            </div>
+            <div class="top-icons">
+                <div class="icon-btn"><i class="fas fa-video"></i></div>
+                <div class="icon-btn"><i class="fas fa-bell"></i></div>
+                <div class="icon-btn"><i class="fas fa-user-circle"></i></div>
+            </div>
+        </div>
+
+        <div id="mainContent">
+            <div class="video-grid-container">
+                <div class="video-grid" id="videoGrid">
+                    <div class="loading-state"><i class="fas fa-spinner fa-pulse"></i>Memuat video dari YouTube...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="no-ads-badge"><i class="fas fa-ban"></i> 100% NO IKLAN</div>
+
+<div id="modalPlayer" class="modal-player">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 id="modalTitle">Memutar video...</h3>
+            <button class="close-modal" id="closeModalBtn">&times;</button>
+        </div>
+        <div class="video-wrapper">
+            <iframe id="youtubePlayer" src="" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+        </div>
+        <div class="video-detail">
+            <div class="video-title-large" id="detailTitle"></div>
+            <div class="channel-info-large">
+                <div class="channel-left" id="detailChannel">
+                    <img class="channel-avatar-small" id="detailChannelAvatar" src="">
+                    <div>
+                        <h4 id="detailChannelName"></h4>
+                        <p id="detailSubscriberCount"></p>
+                    </div>
+                </div>
+                <button class="subscribe-btn" id="subscribeBtn">Subscribe</button>
+            </div>
+            <div class="like-dislike">
+                <div class="like-btn" id="likeBtn"><i class="fas fa-thumbs-up"></i> <span id="likeCount">0</span></div>
+                <div class="dislike-btn" id="dislikeBtn"><i class="fas fa-thumbs-down"></i> <span id="dislikeCount">0</span></div>
+            </div>
+            <div class="video-description" id="detailDescription"></div>
+            <div class="comments-section">
+                <h4><i class="fas fa-comment"></i> Komentar</h4>
+                <div class="add-comment">
+                    <input type="text" id="commentInput" placeholder="Tulis komentar...">
+                    <button id="postCommentBtn"><i class="fas fa-paper-plane"></i></button>
+                </div>
+                <div id="commentsList"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ========== KONFIGURASI YOUTUBE API ==========
+    const API_KEY = 'AIzaSyC8Bl8WBM1CsJFJMJjaxUdgIipIvrM7RH0';
+    const BASE_URL = 'https://www.googleapis.com/youtube/v3';
+    
+    let currentPage = 'beranda';
+    let currentSearch = '';
+    let currentChannelView = null;
+    let currentVideos = [];
+    let currentVideoObj = null;
+    
+    // ========== STORAGE LOCAL ==========
+    function getRiwayat() { return JSON.parse(localStorage.getItem('webTube_riwayat') || '[]'); }
+    function addToRiwayat(video) {
+        let history = getRiwayat();
+        history = history.filter(v => v.id !== video.id);
+        history.unshift(video);
+        if (history.length > 50) history.pop();
+        localStorage.setItem('webTube_riwayat', JSON.stringify(history));
+    }
+    
+    function getDisukai() { return JSON.parse(localStorage.getItem('webTube_disukai') || '[]'); }
+    function addToDisukai(videoId) {
+        let liked = getDisukai();
+        if (!liked.includes(videoId)) liked.push(videoId);
+        localStorage.setItem('webTube_disukai', JSON.stringify(liked));
+    }
+    function removeFromDisukai(videoId) {
+        let liked = getDisukai();
+        liked = liked.filter(id => id !== videoId);
+        localStorage.setItem('webTube_disukai', JSON.stringify(liked));
+    }
+    function isDisukai(videoId) { return getDisukai().includes(videoId); }
+    
+    function getLikes() { return JSON.parse(localStorage.getItem('webTube_likes') || '{}'); }
+    function getDislikes() { return JSON.parse(localStorage.getItem('webTube_dislikes') || '{}'); }
+    function updateLikeDislike(videoId, type) {
+        let likes = getLikes();
+        let dislikes = getDislikes();
+        if (type === 'like') {
+            if (likes[videoId]) delete likes[videoId];
+            else { likes[videoId] = true; delete dislikes[videoId]; }
+        } else if (type === 'dislike') {
+            if (dislikes[videoId]) delete dislikes[videoId];
+            else { dislikes[videoId] = true; delete likes[videoId]; }
+        }
+        localStorage.setItem('webTube_likes', JSON.stringify(likes));
+        localStorage.setItem('webTube_dislikes', JSON.stringify(dislikes));
+    }
+    
+    function getSubscriptions() { return JSON.parse(localStorage.getItem('webTube_subscriptions') || '[]'); }
+    function isSubscribed(channelId) { return getSubscriptions().includes(channelId); }
+    function toggleSubscribe(channelId) {
+        let subs = getSubscriptions();
+        if (subs.includes(channelId)) subs = subs.filter(id => id !== channelId);
+        else subs.push(channelId);
+        localStorage.setItem('webTube_subscriptions', JSON.stringify(subs));
+    }
+    
+    function getComments(videoId) { return JSON.parse(localStorage.getItem(`comments_${videoId}`) || '[]'); }
+    function addComment(videoId, comment, userName = 'Anda') {
+        let comments = getComments(videoId);
+        comments.unshift({ user: userName, text: comment, time: new Date().toLocaleString() });
+        localStorage.setItem(`comments_${videoId}`, JSON.stringify(comments));
+    }
+    
+    // ========== FUNGSI API YOUTUBE ==========
+    function formatDuration(isoDuration) {
+        if (!isoDuration) return '--:--';
+        const match = isoDuration.match(/PT(\d+H)?(\d+M)?(\d+S)?/);
+        const hours = (match[1] && parseInt(match[1])) || 0;
+        const minutes = (match[2] && parseInt(match[2])) || 0;
+        const seconds = (match[3] && parseInt(match[3])) || 0;
+        if (hours > 0) return `${hours}:${minutes.toString().padStart(2,'0')}:${seconds.toString().padStart(2,'0')}`;
+        return `${minutes}:${seconds.toString().padStart(2,'0')}`;
+    }
+    
+    function formatNumber(num) {
+        if (!num) return '0';
+        if (num >= 1000000) return (num/1000000).toFixed(1).replace(/\.0$/,'') + 'M';
+        if (num >= 1000) return (num/1000).toFixed(1).replace(/\.0$/,'') + 'K';
+        return num.toString();
+    }
+    
+    function escapeHtml(str) {
+        if (!str) return '';
+        return str.replace(/[&<>]/g, m => m === '&' ? '&amp;' : m === '<' ? '&lt;' : '&gt;');
+    }
+    
+    async function fetchVideoDetails(videoIds) {
+        const url = `${BASE_URL}/videos?part=snippet,contentDetails,statistics&id=${videoIds}&key=${API_KEY}`;
+        const response = await fetch(url);
+        const data = await response.json();
+        return data.items;
+    }
+    
+    async function fetchChannelInfo(channelId) {
+        const url = `${BASE_URL}/channels?part=snippet,statistics&id=${channelId}&key=${API_KEY}`;
+        const response = await fetch(url);
+        const data = await response.json();
+        return data.items[0];
+    }
+    
+    async function fetchChannelVideos(channelId) {
+        const searchUrl = `${BASE_URL}/search?part=snippet&maxResults=24&channelId=${channelId}&type=video&key=${API_KEY}`;
+        const searchRes = await fetch(searchUrl);
+        const searchData = await searchRes.json();
+        if (searchData.items.length === 0) return [];
+        const videoIds = searchData.items.map(item => item.id.videoId).join(',');
+        return await fetchVideoDetails(videoIds);
+    }
+    
+    async function fetchBeranda() {
+        const url = `${BASE_URL}/videos?part=snippet,contentDetails,statistics&chart=mostPopular&maxResults=24&regionCode=ID&key=${API_KEY}`;
+        const response = await fetch(url);
+        const data = await response.json();
+        return data.items;
+    }
+    
+    async function fetchTren() {
+        const searchUrl = `${BASE_URL}/search?part=snippet&maxResults=24&q=trending&type=video&key=${API_KEY}`;
+        const searchRes = await fetch(searchUrl);
+        const searchData = await searchRes.json();
+        if (searchData.items.length === 0) return [];
+        const videoIds = searchData.items.map(item => item.id.videoId).join(',');
+        return await fetchVideoDetails(videoIds);
+    }
+    
+    async function fetchJelajahi(keyword) {
+        if (!keyword.trim()) return [];
+        const searchUrl = `${BASE_URL}/search?part=snippet&maxResults=24&q=${encodeURIComponent(keyword)}&type=video&key=${API_KEY}`;
+        const searchRes = await fetch(searchUrl);
+        const searchData = await searchRes.json();
+        if (searchData.items.length === 0) return [];
+        const videoIds = searchData.items.map(item => item.id.videoId).join(',');
+        return await fetchVideoDetails(videoIds);
+    }
+    
+    async function fetchMusik() {
+        const searchUrl = `${BASE_URL}/search?part=snippet&maxResults=24&q=music songs&type=video&videoCategoryId=10&key=${API_KEY}`;
+        const searchRes = await fetch(searchUrl);
+        const searchData = await searchRes.json();
+        if (searchData.items.length === 0) return [];
+        const videoIds = searchData.items.map(item => item.id.videoId).join(',');
+        return await fetchVideoDetails(videoIds);
+    }
+    
+    async function fetchRiwayat() {
+        const history = getRiwayat();
+        if (history.length === 0) return [];
+        const videoIds = history.map(v => v.id).join(',');
+        return await fetchVideoDetails(videoIds);
+    }
+    
+    async function fetchDisukai() {
+        const liked = getDisukai();
+        if (liked.length === 0) return [];
+        const videoIds = liked.join(',');
+        return await fetchVideoDetails(videoIds);
+    }
+    
+    // ========== RENDER HOME ==========
+    async function loadContent() {
+        if (currentChannelView) return;
+        
+        const grid = document.getElementById('videoGrid');
+        grid.innerHTML = `<div class="loading-state"><i class="fas fa-spinner fa-pulse"></i>Memuat video dari YouTube...</div>`;
+        
+        try {
+            let videos = [];
+            if (currentSearch.trim() !== '') {
+                videos = await fetchJelajahi(currentSearch);
+            } else {
+                switch(currentPage) {
+                    case 'beranda': videos = await fetchBeranda(); break;
+                    case 'tren': videos = await fetchTren(); break;
+                    case 'musik': videos = await fetchMusik(); break;
+                    case 'riwayat': videos = await fetchRiwayat(); break;
+                    case 'disukai': videos = await fetchDisukai(); break;
+                    default: videos = await fetchBeranda();
+                }
+            }
+            currentVideos = videos;
+            
+            if (videos.length === 0) {
+                grid.innerHTML = `<div class="no-results"><i class="fas fa-video-slash"></i>Tidak ada video ditemukan</div>`;
+                return;
+            }
+            
+            grid.innerHTML = videos.map(video => {
+                const liked = isDisukai(video.id);
+                return `
+                    <div class="video-card" data-video-id="${video.id}" data-video-data='${JSON.stringify(video)}'>
+                        <div class="thumbnail-wrapper">
+                            <img src="${video.snippet.thumbnails.medium?.url || video.snippet.thumbnails.default?.url}" alt="${escapeHtml(video.snippet.title)}">
+                            <span class="duration-badge">${formatDuration(video.contentDetails?.duration)}</span>
+                        </div>
+                        <div class="video-info">
+                            <div class="video-title">${escapeHtml(video.snippet.title)}</div>
+                            <div class="channel-name" data-channel-id="${video.snippet.channelId}">
+                                <i class="fas fa-circle-user"></i> ${escapeHtml(video.snippet.channelTitle)}
+                            </div>
+                            <div class="video-stats">
+                                <span><i class="fas fa-eye"></i> ${formatNumber(video.statistics?.viewCount)}</span>
+                                <span><i class="fas ${liked ? 'fa-heart' : 'fa-heart-o'}"></i> ${liked ? 'Disukai' : ''}</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            
+            // Event channel click
+            document.querySelectorAll('.channel-name').forEach(el => {
+                el.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const channelId = el.dataset.channelId;
+                    if (channelId) showChannelPage(channelId);
+                });
+            });
+            
+            // Event video click
+            document.querySelectorAll('.video-card').forEach(card => {
+                card.addEventListener('click', () => {
+                    const videoData = JSON.parse(card.dataset.videoData);
+                    if (videoData) openVideo(videoData);
+                });
+            });
+            
+        } catch (error) {
+            console.error(error);
+            let errorMsg = error.message;
+            if (errorMsg.includes('403')) errorMsg = 'API Key tidak valid atau kuota habis.';
+            if (errorMsg.includes('quota')) errorMsg = 'Kuota API YouTube habis. Coba lagi nanti.';
+            grid.innerHTML = `<div class="error-state"><i class="fas fa-exclamation-triangle"></i>Error: ${errorMsg}</div>`;
+        }
+    }
+    
+    // ========== CHANNEL PAGE ==========
+    async function showChannelPage(channelId) {
+        currentChannelView = channelId;
+        const mainContent = document.getElementById('mainContent');
+        mainContent.innerHTML = `<div class="loading-state"><i class="fas fa-spinner fa-pulse"></i>Memuat channel...</div>`;
+        
+        try {
+            const channelInfo = await fetchChannelInfo(channelId);
+            const videos = await fetchChannelVideos(channelId);
+            
+            mainContent.innerHTML = `
+                <div class="channel-header">
+                    <div class="channel-banner">
+                        <img class="channel-avatar-large" src="${channelInfo.snippet.thumbnails.high?.url || channelInfo.snippet.thumbnails.default?.url}" alt="${escapeHtml(channelInfo.snippet.title)}">
+                        <div>
+                            <h2>${escapeHtml(channelInfo.snippet.title)}</h2>
+                            <p>${formatNumber(channelInfo.statistics.subscriberCount)} subscriber • ${formatNumber(channelInfo.statistics.videoCount)} video</p>
+                            <p style="margin-top: 8px;">${escapeHtml(channelInfo.snippet.description || 'Tidak ada deskripsi')}</p>
+                            <button class="back-btn" id="backToHome"><i class="fas fa-arrow-left"></i> Kembali</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="video-grid-container">
+                    <h3 style="margin-bottom: 20px;">📹 Video dari ${escapeHtml(channelInfo.snippet.title)}</h3>
+                    <div class="video-grid" id="channelVideoGrid"></div>
+                </div>
+            `;
+            
+            const channelGrid = document.getElementById('channelVideoGrid');
+            channelGrid.innerHTML = videos.map(video => `
+                <div class="video-card" data-video-id="${video.id}" data-video-data='${JSON.stringify(video)}'>
+                    <div class="thumbnail-wrapper">
+                        <img src="${video.snippet.thumbnails.medium?.url || video.snippet.thumbnails.default?.url}" alt="${escapeHtml(video.snippet.title)}">
+                        <span class="duration-badge">${formatDuration(video.contentDetails?.duration)}</span>
+                    </div>
+                    <div class="video-info">
+                        <div class="video-title">${escapeHtml(video.snippet.title)}</div>
+                        <div class="video-stats"><i class="fas fa-eye"></i> ${formatNumber(video.statistics?.viewCount)}</div>
+                    </div>
+                </div>
+            `).join('');
+            
+            document.querySelectorAll('.video-card').forEach(card => {
+                card.addEventListener('click', () => {
+                    const videoData = JSON.parse(card.dataset.videoData);
+                    if (videoData) openVideo(videoData);
+                });
+            });
+            
+            document.getElementById('backToHome').addEventListener('click', () => {
+                currentChannelView = null;
+                currentPage = 'beranda';
+                document.querySelectorAll('.sidebar-item').forEach(i => i.classList.remove('active'));
+                document.querySelector('.sidebar-item[data-page="beranda"]').classList.add('active');
+                document.getElementById('mainContent').innerHTML = `<div class="video-grid-container"><div class="video-grid" id="videoGrid"></div></div>`;
+                loadContent();
+            });
+            
+        } catch (error) {
+            mainContent.innerHTML = `<div class="error-state"><i class="fas fa-exclamation-triangle"></i>Gagal memuat channel: ${error.message}</div>`;
+        }
+    }
+    
+    // ========== VIDEO PLAYER ==========
+    async function openVideo(video) {
+        currentVideoObj = video;
+        addToRiwayat(video);
+        
+        const channelInfo = await fetchChannelInfo(video.snippet.channelId);
+        const likes = getLikes();
+        const dislikes = getDislikes();
+        const likeCount = Object.values(likes).filter(id => id === true).length;
+        const userLiked = likes[video.id];
+        const userDisliked = dislikes[video.id];
+        const subscribed = isSubscribed(video.snippet.channelId);
+        const comments = getComments(video.id);
+        
+        document.getElementById('youtubePlayer').src = `https://www.youtube-nocookie.com/embed/${video.id}?autoplay=1&modestbranding=1&rel=0&showinfo=0&controls=1&iv_load_policy=3`;
+        document.getElementById('modalTitle').textContent = video.snippet.title;
+        document.getElementById('detailTitle').textContent = video.snippet.title;
+        document.getElementById('detailChannelName').textContent = video.snippet.channelTitle;
+        document.getElementById('detailChannelAvatar').src = channelInfo.snippet.thumbnails.default?.url;
+        document.getElementById('detailSubscriberCount').textContent = formatNumber(channelInfo.statistics.subscriberCount) + ' subscriber';
+        document.getElementById('detailDescription').textContent = video.snippet.description || 'Tidak ada deskripsi';
+        document.getElementById('likeCount').textContent = likeCount;
+        document.getElementById('dislikeCount').textContent = Object.values(dislikes).length;
+        
+        const likeBtn = document.getElementById('likeBtn');
+        const dislikeBtn = document.getElementById('dislikeBtn');
+        likeBtn.classList.toggle('active', userLiked);
+        dislikeBtn.classList.toggle('active', userDisliked);
+        
+        const subBtn = document.getElementById('subscribeBtn');
+        subBtn.textContent = subscribed ? 'Subscribed' : 'Subscribe';
+        subBtn.classList.toggle('subscribed', subscribed);
+        
+        // Render comments
+        const commentsDiv = document.getElementById('commentsList');
+        if (comments.length === 0) {
+            commentsDiv.innerHTML = '<p style="color:#888;">Belum ada komentar. Jadi yang pertama!</p>';
+        } else {
+            commentsDiv.innerHTML = comments.map(c => `
+                <div class="comment">
+                    <strong>${escapeHtml(c.user)}</strong> <span style="font-size:0.7rem; color:#666;">${c.time}</span>
+                    <p>${escapeHtml(c.text)}</p>
+                </div>
+            `).join('');
+        }
+        
+        modalPlayer.classList.add('active');
+        document.body.style.overflow = 'hidden';
+        
+        // Events
+        likeBtn.onclick = () => {
+            updateLikeDislike(video.id, 'like');
+            openVideo(video);
+        };
+        dislikeBtn.onclick = () => {
+            updateLikeDislike(video.id, 'dislike');
+            openVideo(video);
+        };
+        subBtn.onclick = () => {
+            toggleSubscribe(video.snippet.channelId);
+            openVideo(video);
+        };
+        document.getElementById('detailChannel').onclick = () => {
+            closePlayer();
+            showChannelPage(video.snippet.channelId);
+        };
+        document.getElementById('postCommentBtn').onclick = () => {
+            const input = document.getElementById('commentInput');
+            if (input.value.trim()) {
+                addComment(video.id, input.value.trim());
+                input.value = '';
+                openVideo(video);
+            }
+        };
+    }
+    
+    function closePlayer() {
+        document.getElementById('youtubePlayer').src = '';
+        modalPlayer.classList.remove('active');
+        document.body.style.overflow = '';
+    }
+    
+    // ========== EVENT LISTENERS ==========
+    const modalPlayer = document.getElementById('modalPlayer');
+    const closeModalBtn = document.getElementById('closeModalBtn');
+    closeModalBtn.addEventListener('click', closePlayer);
+    modalPlayer.addEventListener('click', (e) => { if (e.target === modalPlayer) closePlayer(); });
+    
+    document.querySelectorAll('.sidebar-item').forEach(item => {
+        item.addEventListener('click', () => {
+            if (currentChannelView) {
+                currentChannelView = null;
+                document.getElementById('mainContent').innerHTML = `<div class="video-grid-container"><div class="video-grid" id="videoGrid"></div></div>`;
+            }
+            document.querySelectorAll('.sidebar-item').forEach(i => i.classList.remove('active'));
+            item.classList.add('active');
+            currentPage = item.dataset.page;
+            currentSearch = '';
+            document.getElementById('searchInput').value = '';
+            loadContent();
+        });
+    });
+    
+    const searchInput = document.getElementById('searchInput');
+    const searchBtn = document.getElementById('searchBtn');
+    
+    function performSearch() {
+        if (currentChannelView) return;
+        currentSearch = searchInput.value.trim();
+        if (currentSearch) {
+            currentPage = 'jelajahi';
+            document.querySelectorAll('.sidebar-item').forEach(i => i.classList.remove('active'));
+            document.querySelector('.sidebar-item[data-page="jelajahi"]').classList.add('active');
+            loadContent();
+        } else {
+            loadContent();
+        }
+    }
+    
+    searchBtn.addEventListener('click', performSearch);
+    searchInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') performSearch(); });
+    
+    document.querySelector('.logo').addEventListener('click', () => {
+        if (currentChannelView) {
+            currentChannelView = null;
+            document.getElementById('mainContent').innerHTML = `<div class="video-grid-container"><div class="video-grid" id="videoGrid"></div></div>`;
+        }
+        searchInput.value = '';
+        currentSearch = '';
+        currentPage = 'beranda';
+        document.querySelectorAll('.sidebar-item').forEach(i => i.classList.remove('active'));
+        document.querySelector('.sidebar-item[data-page="beranda"]').classList.add('active');
+        loadContent();
+    });
+    
+    // Sidebar collapse
+    const sidebar = document.getElementById('sidebar');
+    const toggleBtn = document.getElementById('toggleSidebarBtn');
+    let isCollapsed = false;
+    function toggleCollapse() {
+        if (window.innerWidth > 720) {
+            isCollapsed = !isCollapsed;
+            sidebar.classList.toggle('collapsed', isCollapsed);
+            localStorage.setItem('sidebarCollapsed', isCollapsed);
+        } else {
+            sidebar.classList.toggle('mobile-open');
+            document.getElementById('overlay').classList.toggle('active');
+        }
+    }
+    toggleBtn.addEventListener('click', toggleCollapse);
+    if (localStorage.getItem('sidebarCollapsed') === 'true' && window.innerWidth > 720) {
+        isCollapsed = true;
+        sidebar.classList.add('collapsed');
+    }
+    document.getElementById('overlay').addEventListener('click', () => {
+        sidebar.classList.remove('mobile-open');
+        document.getElementById('overlay').classList.remove('active');
+    });
+    
+    // START
+    loadContent();
+</script>
+</body>
+</html>
